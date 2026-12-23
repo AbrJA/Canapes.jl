@@ -13,8 +13,8 @@
 # one comparison does not prevent the others from running. The script exits
 # non-zero if any requested step fails or is skipped because its tooling
 # (`uvr`/`Rscript`, `python3`, or the Python `implicit` package) is missing.
-# R fixture generation uses `uvr run` (managed R env from uvr.toml) when
-# available, falling back to a system `Rscript`.
+# R fixture generation uses `uvr run` when `uvr` is installed, falling back to
+# a system `Rscript`.
 
 using Dates
 const ROOT = normpath(joinpath(@__DIR__, ".."))
@@ -88,7 +88,7 @@ const JULIA = `$(Base.julia_cmd()) --project=$ROOT`
 # ── Fixture preparation ───────────────────────────────────────────────────────
 
 if PREP_R
-    # Prefer uvr (managed R env, see uvr.toml); fall back to a system Rscript.
+    # Prefer uvr (managed R env) when available; fall back to a system Rscript.
     uvr_r_cmd = if isnothing(Sys.which("uvr"))
         nothing
     else

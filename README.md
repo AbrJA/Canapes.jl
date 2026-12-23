@@ -30,7 +30,7 @@ API on `SparseMatrixCSC`.
   `scikit-surprise`) implementations
 - ⚡ **Optional GPU** acceleration via CUDA.jl / AMDGPU.jl backend extensions
   (portable KernelAbstractions kernels + thin per-backend adapters), Tables.jl
-  input, atomic model persistence, and a tracked benchmark harness
+  input, atomic model persistence, and a local benchmark harness
 
 ## 📦 Installation
 
@@ -136,8 +136,9 @@ the docs for examples.
   `Threads.@threads` loops, `@simd` reductions without `@fastmath`, per-chunk
   work buffers.
 - **Reference parity** is enforced by `validation/run.jl` (R, Python, Surprise,
-  MovieLens-1M), and a tracked harness in `benchmark/` records `fit!` /
-  `recommend` time and allocations at three fixed scales across commits.
+  MovieLens-1M), and a harness in `benchmark/` records `fit!` / `recommend`
+  time and allocations at three fixed scales per run (`compare.jl` diffs
+  local runs; logs stay untracked).
 
 ## 🧪 Testing
 

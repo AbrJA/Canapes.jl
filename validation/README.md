@@ -83,9 +83,10 @@ enforced by setting `CANAPES_PY_LMF_STRICT=1` or `CANAPES_PY_SOFT_STRICT=1`.
 
 ## Requirements
 
-- R with the `rsparse` package for `--r`. Prefer [uvr](https://github.com/astral-sh/uvr)
-  (project R environment defined in `uvr.toml`, run as `uvr run validation/fixtures_r.R`),
-  or install R yourself so `Rscript` is on `PATH`. Fixture generation takes 2–5 minutes.
+- R with the `rsparse` package for `--r` (so `Rscript` is on `PATH`); if
+  [uvr](https://github.com/astral-sh/uvr) is installed the runner prefers
+  `uvr run validation/fixtures_r.R` from a local uvr environment, otherwise it
+  falls back to `Rscript`. Fixture generation takes 2–5 minutes.
 - Python 3 with `numpy`, `scipy`, and `implicit` for `--python` (e.g. via
   `uv run` or the repo's `.venv`); `scikit-learn` for the SparseLinearModel and ItemKNN fixtures only.
 

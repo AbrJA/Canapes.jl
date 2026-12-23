@@ -7,12 +7,20 @@ Manifest.toml
 /docs/build/
 /docs/Manifest.toml
 
+# Local development tooling and personal config (never commit)
+/.vscode/
+/AGENTS.md
+/.Rprofile
+/uvr.toml
+/uvr.lock
+
 /test/fixtures/*
 usage/*
 /.uvr/library/
 
 # Generated benchmark artifacts
 /benchmark/trends.html
+/benchmark/logs/
 
 # Test artifacts (never commit)
 *.jls

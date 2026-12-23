@@ -1,8 +1,9 @@
-# benchmark/run.jl — Tracked performance harness.
+# benchmark/run.jl — Performance harness.
 #
 # Runs every algorithm at three fixed scales, records fit!/recommend time,
 # allocations and heap growth, and appends one JSONL record per result to
-# benchmark/logs/results.jsonl (git sha, environment, config and metrics).
+# benchmark/logs/results.jsonl (local, untracked: git sha, environment,
+# config and metrics).
 #
 # Usage:
 #   julia --project=benchmark --threads=8 benchmark/run.jl

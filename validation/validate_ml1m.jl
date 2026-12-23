@@ -1,7 +1,7 @@
 # validation/validate_ml1m.jl — MovieLens-1M scale comparison vs Python (implicit).
 #
-# Mirrors usage/ml1m_compare.jl's random 80/20 protocol exactly (binarized
-# ratings, MersenneTwister(42)), fits the same model families on both sides,
+# Uses a random 80/20 protocol (binarized ratings, MersenneTwister(42)),
+# fits the same model families on both sides,
 # and evaluates BOTH sets of recommendations with Canapes' own metrics so the
 # comparison is apples-to-apples (no metric-definition mismatch). Timings are
 # reported for both sides.
@@ -23,7 +23,7 @@ const MAX_NDCG = parse(Float64, get(ENV, "CANAPES_ML1M_MAX_NDCG_DELTA", "0.04"))
 
 isfile(DATA) || error("MovieLens-1M ratings not found at $DATA")
 
-# ── split (identical to usage/ml1m_compare.jl) ───────────────────────────────
+# ── random 80/20 train/test split (binarized, MersenneTwister(42)) ────────────
 function load_split()
     users, items, t_last = Int[], Int[], Float64[]
     open(DATA) do io
@@ -70,7 +70,7 @@ function main()
     write_csvs(X_tr, X_te)
     println("  train $(nnz(X_tr)) / test $(nnz(X_te)) → $FDIR")
 
-    # ── Canapes models (matching hyperparameters from usage/ml1m_compare.jl) ──
+    # ── Canapes models (ml-1m tuned hyperparameters) ───────────────────────────
     function run_jl(name, m)
         fit_alloc = @allocated fit!(m, X_tr; rng=MersenneTwister(1))
         t0 = time(); fit!(m, X_tr; rng=MersenneTwister(1)); fit_s = time() - t0

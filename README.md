@@ -28,8 +28,9 @@ API on `SparseMatrixCSC`.
 - ✅ **Reference-validated** — weights, predictions, and losses are compared
   numerically against R (`rsparse`) and Python (`implicit`, `scikit-learn`,
   `scikit-surprise`) implementations
-- ⚡ **Optional GPU** acceleration via a CUDA.jl extension, Tables.jl input,
-  atomic model persistence, and a tracked benchmark harness
+- ⚡ **Optional GPU** acceleration via CUDA.jl / AMDGPU.jl backend extensions
+  (portable KernelAbstractions kernels + thin per-backend adapters), Tables.jl
+  input, atomic model persistence, and a tracked benchmark harness
 
 ## 📦 Installation
 
@@ -153,8 +154,22 @@ uploads coverage to Codecov.
 
 ## ⚡ GPU
 
-With CUDA.jl installed, a package extension adds `fit_gpu!`, `score_gpu`, and
-`recommend_gpu` for ShallowAutoencoder, CachedALS, and WeightedMF — load `CUDA` and the same API works.
+`fit_gpu!`, `score_gpu`, and `recommend_gpu` accelerate ShallowAutoencoder,
+CachedALS, and WeightedMF on CUDA.jl or AMDGPU.jl:
+
+```julia
+using Canapes, CUDA          # or `using AMDGPU` — the backend is auto-detected
+model = ShallowAutoencoder(λ=200.0, verbose=false)
+fit_gpu!(model, X)           # same fit! / score / recommend semantics
+```
+
+The generic GPU layer (portable KernelAbstractions kernels, drivers, memory
+guards, CPU fallbacks) lives in the package; vendor packages are thin package
+extensions that supply the backend adapter (device upload, free-memory query,
+solver support). Pass `backend = :cuda` or `:amdgpu` explicitly when both are
+loaded. Backends without a device Cholesky (AMDGPU.jl today keeps
+`rocSOLVER` at the `potrf!` level) compute the Gramian GEMM on the device and
+solve the dense inverse on the CPU.
 
 ## 🍢 Why "Canapes"?
 

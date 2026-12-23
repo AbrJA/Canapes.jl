@@ -34,7 +34,7 @@ references for validation** — no source code is derived from them.
 - **Ranking Metrics** — MAP@k, NDCG@k, Precision@k, Recall@k
 - **Cross-validation** — random holdout, k-fold, grid search, random search
 - **Callbacks** — early stopping, loss history, checkpointing, learning rate schedules
-- **GPU acceleration** — CUDA.jl extension for ShallowAutoencoder, CachedALS, WeightedMF
+- **GPU acceleration** — CUDA.jl and AMDGPU.jl backend extensions for ShallowAutoencoder, CachedALS, WeightedMF (portable KernelAbstractions kernels + CPU-testable backend layer)
 - **Tables.jl integration** — accept interaction data as (user, item, value) triplets
 - **Serialization** — versioned save/load for all models
 

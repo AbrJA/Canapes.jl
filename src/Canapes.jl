@@ -26,6 +26,7 @@ using Random
 using Printf
 using Serialization
 using Tables
+using KernelAbstractions
 using PrecompileTools
 
 # ── Core types & API ──
@@ -64,6 +65,9 @@ include("crossval.jl")
 
 # ── Tables.jl integration ──
 include("tables.jl")
+
+# ── GPU support (portable backend layer + vendor extensions) ──
+include("gpu.jl")
 
 # ── Precompilation ──
 include("precompile.jl")
@@ -162,10 +166,5 @@ export
     # Tables.jl integration
     triplets_to_sparse,
     sparse_to_triplets
-
-# ── GPU stubs (implemented by ext/CanapesCUDAExt.jl when CUDA is loaded) ──
-function fit_gpu! end
-function recommend_gpu end
-function score_gpu end
 
 end # module Canapes

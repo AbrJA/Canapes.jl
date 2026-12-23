@@ -58,6 +58,18 @@ Pages = ["serialization.jl"]
 AbstractSoftALS
 ```
 
+## GPU acceleration
+
+The `*_gpu` functions run on the backend extension loaded by the vendor package
+(`CUDA.jl` or `AMDGPU.jl`); pass `backend = :cuda` or `:amdgpu` to select one
+explicitly, or upload an input array to a backend to infer it.
+
+```@docs
+fit_gpu!
+score_gpu
+recommend_gpu
+```
+
 ## Tables.jl Integration
 
 ```@autodocs

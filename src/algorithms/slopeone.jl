@@ -164,15 +164,17 @@ function predict(model::SlopeOne{T}, X::SparseMatrixCSC) where {T}
 
     S = Matrix{T}(undef, n_u, n_i)
     X_csr = to_csr(X)
-    # global mean for the cold-user fallback
-    glm = zero(T)
-    cnt = 0
-    @inbounds for u in 1:n_u
-        if model.user_mean[u] != zero(T)
-            glm += model.user_mean[u]; cnt += 1
+    # global mean for the cold-user fallback (single assignment so the
+    # closure below captures a plain value, not a boxed variable)
+    glm = let s = zero(T), c = 0
+        @inbounds for u in 1:n_u
+            if model.user_mean[u] != zero(T)
+                s += model.user_mean[u]
+                c += 1
+            end
         end
+        c > 0 ? s / c : zero(T)
     end
-    glm = cnt > 0 ? glm / cnt : zero(T)
 
     nt = Threads.nthreads()
     num_bufs = _thread_buffers(() -> Vector{T}(undef, n_i), nt)

@@ -371,7 +371,7 @@ end
 # ──────────────────────────────────────────────────────────────────────────────
 
 const _HAS_CUDA = try
-    using CUDA
+    import CUDA   # `import`: load the extension without importing CUDA's exports
     CUDA.functional()
 catch
     false

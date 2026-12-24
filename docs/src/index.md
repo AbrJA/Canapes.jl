@@ -16,14 +16,14 @@ references for validation** — no source code is derived from them.
 - **PairwiseRanking** — Bayesian Personalized Ranking (pairwise learning)
 
 - **GlobalVectors** — Global Vectors for word/item embeddings
-- **SoftImpute / SoftSVD / PureSVD** — Nuclear-norm regularized matrix completion
-- **BaselineOnly / SlopeOne / PearsonKNN** — explicit rating prediction (RMSE/MAE)
+- **SoftImpute / SoftSVD / PureSVD** — matrix-completion / truncated-SVD reconstruction utilities (explicit contract; they do not center ratings and are not implicit Top-N recommenders)
+- **BaselineOnly / SlopeOne / PearsonKNN** — explicit rating prediction (RMSE/MAE); `PearsonKNN` uses overlap-centered Pearson similarity and per-item top-k neighborhoods
 
 ### Item Similarity
 - **ShallowAutoencoder** — Embarrassingly Shallow Autoencoders (closed-form)
 - **SparseLinearModel** — Sparse Linear Methods (elastic-net, coordinate descent)
 - **SparseLinearADMM** — ADMM-based SparseLinearModel (dense joint solve)
-- **ItemKNN** — Item-based K-Nearest Neighbors (cosine / Jaccard / asymmetric / BM25)
+- **ItemKNN** — Item-based K-Nearest Neighbors (cosine / Jaccard / asymmetric / BM25; `normalize=false` by default)
 - **GraphRandomWalk** — RP3β 3-step graph random walk with long-tail bias
 
 ### Regression

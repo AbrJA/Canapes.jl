@@ -60,7 +60,7 @@ ElementwiseALS
 ```julia
 using Canapes, SparseArrays, Random
 X = sprand(MersenneTwister(1), 1000, 500, 0.02)
-model = ElementwiseALS(rank=64, λ=0.01, unobserved_weight=10.0, max_iter=20)
+model = ElementwiseALS(rank=64, λ=0.01, unobserved_weight=512.0, max_iter=20)
 fit!(model, X; rng=MersenneTwister(42))
 preds = recommend(model, X; k=10)
 
@@ -187,7 +187,16 @@ fit!(model, X; rng=MersenneTwister(42))
 E = embeddings(model)  # rank × n_words
 ```
 
-### SoftImpute / SoftSVD / PureSVD — Low-rank Matrix Completion
+### SoftImpute / SoftSVD / PureSVD — Matrix Completion Utilities
+
+These models implement the **explicit completion contract** (`score`/`predict`
+return a dense reconstruction, no `recommend`). They reconstruct the values in
+`X` as-is: they do not subtract the global/user/item means or estimate biases.
+On raw MovieLens ratings they are therefore weaker than `BaselineOnly` /
+`BiasedMF` unless you center/demean the ratings yourself and tune rank/λ.
+`PureSVD` here is the truncated-SVD building block (`SoftSVD` with `λ=0`), not
+the implicit-feedback Top-N PureSVD recommender from Cremonesi et al. (2010);
+use `WeightedMF`, `CachedALS` or `ShallowAutoencoder` for implicit ranking.
 
 ```@docs
 SoftImpute
@@ -203,8 +212,9 @@ X = sprand(MersenneTwister(1), 200, 150, 0.3)
 nonzeros(X) .= 1.0 .+ 4.0 .* rand(MersenneTwister(2), nnz(X))   # ratings 1-5
 X_train, X_test = random_holdout(X; test_fraction=0.2, rng=MersenneTwister(3))
 
-# SoftImpute: full imputation correction (explicit-ratings / completion only;
-# ranks below the popularity baseline on binarized implicit data)
+# SoftImpute: full imputation correction (explicit completion only;
+# ranks below the popularity baseline on binarized implicit data). Center/demean
+# ratings yourself and tune λ/rank for rating prediction.
 model = SoftImpute(rank=10, λ=0.5, max_iter=100)
 fit!(model, X_train; rng=MersenneTwister(1))
 
@@ -291,10 +301,13 @@ ItemKNN
 using Canapes, SparseArrays, Random
 X = sprand(MersenneTwister(1), 500, 200, 0.05)
 
-# Cosine similarity with top-20 neighbors
-model = ItemKNN(k=20, similarity=:cosine, normalize=true)
+# Cosine similarity with top-20 neighbors (standard item-based CF)
+model = ItemKNN(k=20, similarity=:cosine)
 fit!(model, X)
 preds = recommend(model, X; k=10)
+
+# Optional row-normalization (off by default; can hurt Top-N ranking)
+model_norm = ItemKNN(k=20, similarity=:cosine, normalize=true)
 
 # Jaccard similarity with shrinkage for rare items
 model_jac = ItemKNN(k=20, similarity=:jaccard, shrinkage=10.0)

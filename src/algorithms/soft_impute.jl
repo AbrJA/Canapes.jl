@@ -35,11 +35,14 @@ into the ALS step (full imputation correction). This is the stronger mode
 that handles missing data properly.
 
 !!! note "Use case"
-    SoftImpute is a model for **explicit ratings and matrix completion** (its
-    loss is reconstruction error over observed entries), not for implicit
-    Top-N ranking. On binarized implicit data it ranks below the popularity
-    baseline in benchmarks — for implicit feedback use the item-similarity or
-    matrix-factorization models (ShallowAutoencoder, SparseLinearModel, WeightedMF, CachedALS).
+    SoftImpute is a **generic matrix inversion/completion** method: it
+    reconstructs the values supplied in `X` and does not estimate user/item
+    biases or center ratings automatically. On raw MovieLens ratings it is
+    therefore not a competitive rating predictor without centering (and
+    tuning rank/λ); prefer [`BaselineOnly`](@ref) or
+    [`WeightedMF`](@ref)`(feedback=Explicit)` for rating prediction, and use
+    [`WeightedMF`](@ref)/[`CachedALS`](@ref)/[`ShallowAutoencoder`](@ref) for
+    implicit Top-N ranking.
 
 # Constructor
 ```julia
@@ -118,6 +121,14 @@ The Ridge parameter `λ` damps the singular values at every ALS half-step
 to recover plain truncated SVD — [`PureSVD`](@ref) is exactly
 `SoftSVD(λ=0, final_svd=false)`.
 
+!!! note "Use case"
+    SoftSVD is a low-rank reconstruction/completion utility, not a rating
+    predictor: it does not subtract user/item baselines or the global mean, and
+    its held-out RMSE on raw ratings is worse than `BaselineOnly`/`BiasedMF`.
+    Center/demean ratings yourself and add the offset back if using it for
+    explicit prediction, and treat it as a completion component rather than a
+    Top-N implicit recommender.
+
 # Constructor
 ```julia
 SoftSVD(; rank=10, λ=1.0, max_iter=100, tol=1e-3,
@@ -179,9 +190,17 @@ end
 """
     PureSVD(; rank=10, max_iter=100, tol=1e-3, verbose=true)
 
-Truncated SVD via power iteration (Cremonesi et al. 2010). Equivalent to
+Truncated SVD via alternating least squares, equivalent to
 `SoftSVD(λ=0, final_svd=false)`. Computes the top-`rank` singular triplets of
-a sparse matrix.
+the provided sparse matrix.
+
+!!! note "Scope"
+    This is a truncated-SVD/reconstruction utility with the explicit
+    completion contract (`score`/`predict`), not the implicit-feedback Top-N
+    PureSVD recommender from Cremonesi et al. (2010). For implicit ranking use
+    [`WeightedMF`](@ref), [`CachedALS`](@ref), [`ShallowAutoencoder`](@ref) or
+    [`PureSVD`](@ref) only as a reconstruction building block; it does not
+    have a `recommend` method.
 
 # Example
 ```julia

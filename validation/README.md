@@ -68,18 +68,26 @@ table of every step.
 | WeightedMF-Cholesky vs ALS | score correlation + top-k overlap | ≥ 0.45 / 0.20 |
 | PairwiseRanking | score correlation + top-k overlap + NDCG/Recall@10 parity | ≥ 0.20 / 0.10, Δ ≤ 0.05 / 0.07 |
 | CachedALS | same as PairwiseRanking | ≥ 0.35 / 0.15, Δ ≤ 0.06 / 0.06 |
-| ElementwiseALS | same as PairwiseRanking | ≥ 0.15 / 0.10, Δ ≤ 0.06 / 0.06 |
+| ElementwiseALS | surrogate parity (ALS with α=10 — no native EALS in implicit; independent paper reference is enforced in test_elementwiseals.jl) | ≥ 0.15 / 0.10, Δ ≤ 0.06 / 0.06 |
 | LogisticMF | correlation + overlap (meaningful bounds, was -1.0/0.08); NDCG/Recall parity diagnostic by design | ≥ 0.40 / 0.40 |
 | ShallowAutoencoder | relative Frobenius error of the closed-form B matrix | ≤ 1e-6 (exact) |
 | SparseLinearModel | weight-matrix correlation + metric parity (needs sklearn) | ≥ 0.6, Δ ≤ 0.08 |
 | SoftImpute | reconstruction correlation + singular-value error (diagnostic by default) | ≥ 0.75, ≤ 0.40 |
 | PureSVD | singular values + reconstruction vs scipy `svds` | rel. err < 0.05, cor ≥ 0.99 |
-| ItemKNN | W / score correlation + top-k overlap | ≥ 0.95 / 0.95 / 0.70 |
+| ItemKNN | W / score correlation + top-k overlap (fixture uses optional `normalize=true`; default is `false`) | ≥ 0.95 / 0.95 / 0.70 |
 | SparseLinearADMM | W Frobenius error + W/score correlation + overlap | < 0.05, ≥ 0.99 / 0.99 / 0.85 |
 
 All thresholds can be overridden via `CANAPES_PY_*` environment variables
 (see `validate_py.jl` for the full list). Diagnostic-only comparisons are
 enforced by setting `CANAPES_PY_LMF_STRICT=1` or `CANAPES_PY_SOFT_STRICT=1`.
+
+### Explicit rating prediction (scikit-surprise)
+
+`validation/validate_surprise.jl` + `validation/surprise_ref.py` compare the
+explicit models against `scikit-surprise` on a deterministic integer-rating
+fixture: `SlopeOne` exact, `BaselineOnly` and `PearsonKNN` (overlap-centered
+Pearson + per-item top-k neighborhood, strict parity: cor ≥ 0.995 and
+ΔRMSE ≤ 0.02), and `BiasedMF` vs `SVD` as a diagnostic (ALS vs SGD).
 
 ## Requirements
 

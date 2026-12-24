@@ -84,8 +84,8 @@ println("Mean NDCG@10 = ", round(mean_ndcg_at_k(recommend(model, X_train; k=10),
 | `GraphRandomWalk` | RP3β graph random walk | Paolino et al. (2017) |
 | `FTRL` | Online GLM (elastic-net, streaming) | McMahan et al. (2013) |
 | `FactorizationMachine` | Factorization Machines | Rendle (2010) |
-| `SoftImpute` | Low-rank matrix completion | Hastie et al. (2014) |
-| `SoftSVD` / `PureSVD` | Low-rank SVD (ALS style) | Hastie et al. (2014) / Cremonesi et al. (2010) |
+| `SoftImpute` | Matrix completion / reconstruction utility (explicit contract) | Hastie et al. (2014) |
+| `SoftSVD` / `PureSVD` | Truncated-SVD reconstruction utilities (explicit contract; not implicit Top-N) | Hastie et al. (2014) / Cremonesi et al. (2010) |
 | `BaselineOnly` | Rating baseline μ + b_u + b_i | Koren (2009) |
 | `SlopeOne` | Rating predictor from pair deviations | Lemire & Maclachlan (2005) |
 | `PearsonKNN` | User-centered Pearson neighborhood | Resnick et al. (1994) |
@@ -101,11 +101,15 @@ Choosing a model, briefly:
   ranking). Note: "iALS" in the literature usually means Hu et al. (2008) —
   that is this package's `WeightedMF`; `CachedALS` here is Rendle et al. (2021).
 - 🔗 **Item-item similarity**: `ShallowAutoencoder` (accuracy), `SparseLinearModel` / `SparseLinearADMM` (sparse and
-  interpretable weights), `ItemKNN` (lightweight baseline), `GraphRandomWalk`
+  interpretable weights), `ItemKNN` (lightweight baseline; `normalize=false` by default
+  to match standard item-based CF and `implicit` — row-normalization is opt-in), `GraphRandomWalk`
   (long-tail bias).
 - ⭐ **Explicit ratings (rating prediction)**: `WeightedMF(feedback=Explicit)` (BiasedMF),
-  plus `BaselineOnly`, `SlopeOne`, `PearsonKNN`, and the completion models;
-  evaluated with `rmse` / `mae`.
+  plus `BaselineOnly`, `SlopeOne`, `PearsonKNN`, evaluated with `rmse` / `mae`.
+  `SoftImpute`, `SoftSVD` and `PureSVD` are generic matrix-completion/reconstruction
+  utilities: they do not center ratings or learn biases, so center/demean and tune them
+  before treating them as rating predictors; `PureSVD` here is a truncated-SVD utility,
+  not the implicit Top-N PureSVD recommender.
 - 🎯 **Sparse regression / CTR**: `FTRL` (online) and `FactorizationMachine`.
 
 ---

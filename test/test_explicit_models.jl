@@ -117,6 +117,38 @@ end
     # invalid args
     @test_throws ArgumentError PearsonKNN(k=0)
     @test_throws ArgumentError PearsonKNN(min_k=0)
+    @test_throws ArgumentError PearsonKNN(min_support=0)
+    @test_throws ArgumentError PearsonKNN(shrinkage=-1.0)
+end
+
+@testset "PearsonKNN overlap-centered Pearson similarity" begin
+    # users 1 and 2 have a perfect linear relationship over items 1..3
+    rows = [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
+    cols = [1, 2, 3, 4, 1, 2, 3, 1, 2, 4, 1]
+    vals = Float32[1, 2, 3, 4, 3, 6, 9, 4, 1, 2, 5]
+    X = sparse(rows, cols, vals, 4, 4)
+
+    m = PearsonKNN(k=10, min_support=2, verbose=false)
+    fit!(m, X)
+    sim12 = something(findfirst(p -> first(p) == 2, m.neighbors[1]), 0)
+    @test sim12 > 0
+    @test last(m.neighbors[1][sim12]) ≈ 1.0f0 atol=1e-5
+    # user 4 has only one co-rated item with everyone -> excluded by min_support=2
+    @test all(all(first(p) != 4 for p in nbrs) for nbrs in m.neighbors)
+
+    # standard significance weighting (n-1)/(n-1+shrinkage), n=3
+    m_shrunk = PearsonKNN(k=10, min_support=2, shrinkage=10.0, verbose=false)
+    fit!(m_shrunk, X)
+    pair12 = only(p for p in m_shrunk.neighbors[1] if first(p) == 2)
+    @test last(pair12) ≈ (2.0f0 / 12.0f0) atol=1e-5
+
+    # dense matrix prediction: item-level top-k neighbors among raters matches
+    # direct per-pair computation of the KNNWithMeans formula
+    P = predict(m, X)
+    @test size(P) == size(X)
+    @test all(isfinite, P)
+    pv = score(m, [1, 2], [4, 4])
+    @test pv ≈ [P[1, 4], P[2, 4]] atol=1e-5
 end
 
 @testset "Explicit holdout workflow" begin

@@ -96,6 +96,8 @@ function main()
 
     min_cor = parse(Float64, get(ENV, "CANAPES_SURPRISE_MIN_COR", "0.95"))
     max_delta = parse(Float64, get(ENV, "CANAPES_SURPRISE_MAX_RMSE_DELTA", "0.30"))
+    pearson_min_cor = parse(Float64, get(ENV, "CANAPES_SURPRISE_PEARSON_MIN_COR", "0.995"))
+    pearson_max_delta = parse(Float64, get(ENV, "CANAPES_SURPRISE_PEARSON_MAX_RMSE_DELTA", "0.02"))
 
     # reference
     reference_predictions(FDIR, PY)
@@ -127,13 +129,14 @@ function main()
     biased_jl = [Float64(P_b[r, c]) for (r, c) in zip(te_rows, te_cols)]
 
     checks = Bool[]
-    function check(name, a, b, expect_exact::Bool)
+    function check(name, a, b, expect_exact::Bool;
+                   cor_req::Float64=min_cor, delta_req::Float64=max_delta)
         cor = cor_pearson(a, b)
         delta = rmse_of(a, b)
         truermse = rmse_of(b, te_vals)
         ok = expect_exact ?
              maximum(abs.(a .- b)) < 1e-4 :
-             cor >= min_cor && delta <= max_delta
+             cor >= cor_req && delta <= delta_req
         push!(checks, ok)
         println((ok ? "✓ " : "✗ ") * rpad(name, 12) * " cor=$(round(cor; digits=4)) " *
                 "Δrmse=$(round(delta; digits=4)) ref-rmse=$(round(truermse; digits=4))")
@@ -142,7 +145,8 @@ function main()
     println("\nSurprise reference comparison")
     check("slopeone", models_jl["slopeone"], ref["slopeone"], true)
     check("baseline", models_jl["baseline"], ref["baseline"], false)
-    check("pearson",  models_jl["pearson"],  ref["pearson"],  false)
+    check("pearson",  models_jl["pearson"],  ref["pearson"],  false;
+          cor_req=pearson_min_cor, delta_req=pearson_max_delta)
     println("(svd↔BiasedMF is diagnostic: ALS vs SGD trajectories)")
     check("svd", biased_jl, ref["svd"], false)
 

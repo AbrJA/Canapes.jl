@@ -7,17 +7,17 @@
 #   arXiv:1708.05024
 #
 # Key innovation: Instead of uniform weighting for missing data (as in WeightedMF),
-# ElementwiseALS uses item-popularity-based non-uniform weighting:
-#   c_{ui} = c_i^miss  for unobserved entries (popularity-based)
-#   c_{ui} = c_i^obs   for observed entries
+# ElementwiseALS uses item-popularity-based non-uniform weighting for missing data:
+#   w_ui = 1 (uniform observed weight) for observed entries
+#   c_ui = c_i = c0 * freq_i^a / Σ_j freq_j^a for unobserved entries
 #
 # Element-wise update rule avoids forming the full Gramian per user.
-# Instead, it caches Sᵢ = Σ_j c_j * v_j * v_j^T and updates one
+# Instead, it caches S^q = Σ_i c_i * v_i * v_i^T and updates one
 # coordinate at a time with O(d) cost per element (vs O(d²) for Cholesky).
 #
 # This enables:
 # 1. Non-uniform weighting without cubic cost
-# 2. Efficient incremental updates for online learning
+# 2. Efficient incremental updates via update!
 # 3. Lower memory footprint for very large embedding dimensions
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -30,22 +30,27 @@ Implements the ElementwiseALS algorithm from He et al. (2016) which uses popular
 non-uniform weighting for missing data and coordinate-descent updates that are
 O(d) per element instead of O(d³) per user.
 
+The objective follows Eq. (7) of He et al.: uniform observed weight
+`w_ui = 1` with binary preference `p_ui = 1`, plus missing-data weights
+`c_i = c0 · freq_i^α / Σ_j freq_j^α` (Eq. 8). The coordinate updates follow
+Eqs. (12)–(13), and `unobserved_weight` is `c0`.
+
 # Key Features
 - Non-uniform missing data weighting based on item popularity
 - Element-wise coordinate descent (O(d) per coordinate update)
-- Support for incremental/online updates via `partial_fit!`
+- Support for incremental/online updates via `update!`
 - Precomputed caches for efficient iteration
 
 # Constructor
 ```julia
-ElementwiseALS(; rank=64, λ=0.01, unobserved_weight=1.0, max_iter=15, tol=0.005,
+ElementwiseALS(; rank=64, λ=0.01, unobserved_weight=64.0, max_iter=15, tol=0.005,
        popularity_exponent=0.5, verbose=true)
 ```
 
 # Fields
 - `rank::Int` — embedding dimension
 - `λ::T` — L2 regularization strength
-- `unobserved_weight::T` — overall weight for unobserved entries (scales popularity weights)
+- `unobserved_weight::T` — total missing-data weight `c0` (scales popularity weights; He et al. use dataset-dependent values such as 64–512; default 64.0)
 - `max_iter::Int` — maximum iterations
 - `tol::T` — relative loss change for early stopping (-1 disables)
 - `popularity_exponent::T` — exponent for popularity weighting (0.5 = sqrt)
@@ -58,7 +63,7 @@ julia> using SparseArrays
 
 julia> X = sprand(MersenneTwister(1), 200, 100, 0.05);
 
-julia> model = ElementwiseALS(rank=8, λ=0.01, unobserved_weight=10.0, max_iter=2, verbose=false);
+julia> model = ElementwiseALS(rank=8, λ=0.01, unobserved_weight=512.0, max_iter=2, verbose=false);
 
 julia> fit!(model, X; rng=MersenneTwister(2));
 
@@ -87,7 +92,7 @@ end
 function ElementwiseALS(;
     rank::Int = 64,
     λ::Float64 = 0.01,
-    unobserved_weight::Float64 = 1.0,
+    unobserved_weight::Float64 = 64.0,
     max_iter::Int = 15,
     tol::Float64 = 0.005,
     popularity_exponent::Float64 = 0.5,
@@ -355,22 +360,21 @@ function _eals_update_users!(U::Matrix{T}, V::Matrix{T},
             # and accumulate corrections from observed entries
             for (pos, idx) in enumerate(rng_u)
                 j = Int(X_csr.colval[idx])
-                r_uj = T(X_csr.nzval[idx])
                 v_jf = V[f, j]
                 cj = c_items[j]
 
-                # Observed confidence: c_obs = 1 + cj
-                # Correction vs missing weight: c_diff = c_obs - cj = 1
-                c_obs = one(T) + cj
+                # He et al. (2016) Eq. (12): observed weight w = 1, missing
+                # baseline c_j already inside S^q. The excess over c_j is
+                # (w - c_j), which can be slightly negative for popular items.
+                c_diff = one(T) - cj
 
                 # pred_no_f = prediction without factor f contribution
                 pred_no_f = buf[pos] - U[f, u] * v_jf
 
-                # ElementwiseALS uses binary preference p=1 for observed entries.
-                # Correct formula: c_obs * p_ui - c_diff * pred_no_f
-                # where p_ui = 1 and c_diff = c_obs - c_j = 1
-                numer += v_jf * (c_obs - pred_no_f)
-                denom += v_jf^2  # c_diff = 1
+                # Binary preference p = 1 for observed entries:
+                # w·p - (w - c_j)·pred_no_f
+                numer += v_jf * (one(T) - c_diff * pred_no_f)
+                denom += c_diff * v_jf^2
             end
 
             # Compute SV contribution to numerator (missing data)
@@ -447,18 +451,18 @@ function _eals_update_items!(V::Matrix{T}, U::Matrix{T},
             end
 
             # Observed data contributions
+            c_diff = one(T) - cj
             for (pos, idx) in enumerate(rng_j)
                 u = rv[idx]
-                r_uj = T(nz[idx])
                 u_uf = U[f, u]
-                c_obs = one(T) + cj
 
                 # pred_no_f = prediction without factor f
                 pred_no_f = buf[pos] - V[f, j] * u_uf
 
-                # ElementwiseALS: binary preference p=1; c_diff = c_obs - c_j = 1
-                numer += u_uf * (c_obs - pred_no_f)
-                denom += u_uf^2  # c_diff = 1
+                # He et al. (2016) Eq. (13): observed weight w = 1,
+                # excess over missing baseline c_j is (w - c_j)
+                numer += u_uf * (one(T) - c_diff * pred_no_f)
+                denom += c_diff * u_uf^2
             end
 
             old_val = V[f, j]
@@ -486,21 +490,20 @@ function _eals_loss(U::Matrix{T}, V::Matrix{T}, X::SparseMatrixCSC,
     k = size(U, 1)
     n_items = size(V, 2)
 
-    # Loss from observed entries: Σ_{(u,i)∈Ω} (1 + c_i) * (r_{ui} - u^T v)²
-    # Loss from observed entries: Σ_{(u,i)∈Ω} (1 + c_i) * (p_{ui} - u^T v)²
-    # where p_{ui} = 1 (binary preference for all observed entries)
+    # Loss from observed entries (He et al. 2016 Eq. 7):
+    # Σ_{(u,i)∈Ω} w_ui * (p_ui - u^T v)² with uniform observed weight w_ui = 1
+    # and binary preference p_ui = 1.
     loss_obs = zero(T)
     rv = rowvals(X)
     nz = nonzeros(X)
     for j in axes(X, 2)
-        cj = c_items[j]
         for idx in nzrange(X, j)
             u = rv[idx]
             pred = zero(T)
             @inbounds @simd for f in 1:k
                 pred += U[f, u] * V[f, j]
             end
-            loss_obs += (one(T) + cj) * (one(T) - pred)^2
+            loss_obs += (one(T) - pred)^2
         end
     end
 

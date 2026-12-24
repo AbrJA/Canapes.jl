@@ -24,7 +24,7 @@ No training loop — similarity is computed in a single pass.
 # Constructor
 ```julia
 ItemKNN(; k=20, similarity=:cosine, shrinkage=0.0, asym_alpha=0.5,
-          k1=1.2, b=0.75, normalize=true)
+          k1=1.2, b=0.75, normalize=false)
 ```
 
 # Fields
@@ -33,7 +33,7 @@ ItemKNN(; k=20, similarity=:cosine, shrinkage=0.0, asym_alpha=0.5,
 - `shrinkage::T` — additive shrinkage to denominator (regularizes rare items)
 - `asym_alpha::T` — asymmetry exponent for `:asym_cosine` (0.5 = symmetric binary cosine; values below 0.5 favor niche candidates)
 - `k1::T`, `b::T` — BM25 parameters for `:bm25` (saturation and length normalization; standard IR values 1.2 / 0.75; for binary interactions the BM25 weighting reduces to the idf-weighted cosine, matching the `implicit` reference — `k1`/`b` then have no effect on the ranking)
-- `normalize::Bool` — row-normalize the similarity matrix (divide by row sum)
+- `normalize::Bool` — optional row-normalization of the similarity matrix (divide each row by its sum). Default `false`, matching standard item-based CF and `implicit`; enabling it reweights every history item by the inverse of its total similarity and can hurt Top-N ranking.
 - `W::SparseMatrixCSC{T,Int}` — sparse item-item similarity matrix after fitting
 
 # Example
@@ -72,7 +72,7 @@ function ItemKNN(;
     asym_alpha::Float64 = 0.5,
     k1::Float64 = 1.2,
     b::Float64 = 0.75,
-    normalize::Bool = true,
+    normalize::Bool = false,
     verbose::Bool = true,
     T::Type{<:AbstractFloat} = Float32,
 )

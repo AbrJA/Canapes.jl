@@ -1,6 +1,8 @@
 # test/test_item_knn.jl — ItemKNN algorithm tests
 
 @testset "Basic fit (cosine)" begin
+    @test ItemKNN().normalize == false
+
     rng = MersenneTwister(42)
     X = sprand(rng, 50, 20, 0.15)
     model = ItemKNN(k=5, similarity=:cosine, verbose=false)

@@ -319,10 +319,14 @@ println("\n[algorithms.md] ItemKNN")
 
 @validate "ItemKNN - cosine" begin
     X = sprand(MersenneTwister(1), 500, 200, 0.05)
-    model = ItemKNN(k=20, similarity=:cosine, normalize=true, verbose=false)
+    model = ItemKNN(k=20, similarity=:cosine, verbose=false)
     fit!(model, X)
     preds = recommend(model, X; k=10)
     @assert size(preds) == (500, 10)
+
+    model_norm = ItemKNN(k=20, similarity=:cosine, normalize=true, verbose=false)
+    fit!(model_norm, X)
+    @assert size(recommend(model_norm, X; k=10)) == (500, 10)
 end
 
 @validate "ItemKNN - jaccard" begin

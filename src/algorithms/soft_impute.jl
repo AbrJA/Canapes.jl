@@ -258,7 +258,7 @@ function fit!(model::AbstractSoftALS{T}, X::SparseMatrixCSC{Tv,Ti};
     m, n = size(X)
     _require_nonempty_dimensions(X, "SoftImpute")
     _require_finite_input(X, "SoftImpute")
-    k = min(model.rank, m, n)
+    k = Int(min(model.rank, m, n))
     λ = T(model.λ)
     algo_name = model isa SoftImpute ? "SoftImpute" : "SoftSVD"
     run_callbacks_train_begin(callbacks, model)

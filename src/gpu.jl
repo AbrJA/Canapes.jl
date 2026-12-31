@@ -140,6 +140,15 @@ function _resolve_backend(backend; x=nothing)
 end
 
 # ── Portable kernels (KernelAbstractions) ──
+#
+# The device kernels live in a dedicated submodule: `@kernel` also emits
+# GPU-only `gpu__*` codegen functions with untyped contexts that static
+# analysis (JET) cannot check meaningfully. Only this submodule is excluded
+# from the JET package test; the drivers and adapters stay fully analyzed.
+
+module GPUKernels
+
+using KernelAbstractions
 
 @kernel function _add_diag_kernel!(G, λ)
     i = @index(Global)
@@ -163,6 +172,8 @@ end
     k = @index(Global)
     @inbounds D[rows[k], cols[k]] = vals[k]
 end
+
+end # module GPUKernels
 
 function _gpu_add_diag!(b::GPUBackend, G, val)
     n = min(size(G, 1), size(G, 2))
@@ -193,9 +204,9 @@ the KernelAbstractions backend `ka` and bundles the adapter hooks into a
 function _gpu_backend(to_device, ka::KernelAbstractions.Backend, free_memory,
                       reclaim, supports_solver::Bool)
     return GPUBackend(to_device, ka,
-                      _add_diag_kernel!(ka),
-                      _compute_B_kernel!(ka),
-                      _scatter_csc_kernel!(ka),
+                      GPUKernels._add_diag_kernel!(ka),
+                      GPUKernels._compute_B_kernel!(ka),
+                      GPUKernels._scatter_csc_kernel!(ka),
                       free_memory, reclaim, supports_solver)
 end
 

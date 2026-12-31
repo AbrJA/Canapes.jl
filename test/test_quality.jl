@@ -22,5 +22,10 @@
 end
 
 @testset "JET" begin
-    JET.test_package(Canapes; target_modules=(Canapes,))
+    # KernelAbstractions' `@kernel` macro emits device-only `gpu__*` codegen
+    # functions with untyped contexts that JET (on newer Julia) cannot check
+    # meaningfully. Exclude only the kernels submodule; the rest of Canapes —
+    # including the GPU drivers and adapters — stays fully analyzed.
+    JET.test_package(Canapes; target_modules=(Canapes,),
+                     ignored_modules=(Canapes.GPUKernels,))
 end

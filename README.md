@@ -36,7 +36,7 @@ API on `SparseMatrixCSC`.
 
 ```julia
 using Pkg
-Pkg.add("Canapes")   # once registered; before that: Pkg.add(url="https://github.com/AbrJA/Canapes.jl")
+Pkg.add("Canapes")
 ```
 
 Requires Julia ≥ 1.10. The full API reference is at [docs](https://AbrJA.github.io/Canapes.jl/).
@@ -124,13 +124,18 @@ Choosing a model, briefly:
 | `score(model, X)` | Full user × item score matrix |
 | `score(model, users, items)` | Scores for specific (user, item) pairs |
 | `transform(model, X)` | Latent embeddings for new users (fold-in) |
-| `similar_items(model, id; k)` | Cosine nearest neighbors |
+| `similar_items(model, id; k)` / `similar_users(model, id; k)` | Cosine nearest neighbors |
 | `coef(model)` / `predict(model, X)` | Learned weights / regression predictions (FTRL, FactorizationMachine) |
 
-Metrics (`ap_at_k`, `ndcg_at_k`, `precision_at_k`, `recall_at_k`, `mean_ap_at_k`,
-`rmse`, `mae`), `grid_search` / `random_search`, and the `triplets_to_sparse` /
-`sparse_to_triplets` Tables.jl round-trips are part of the same package — see
-the docs for examples.
+`ap_at_k`, `ndcg_at_k`, `precision_at_k`, `recall_at_k` return per-user vectors;
+the `mean_*` counterparts (`mean_ap_at_k`, `mean_ndcg_at_k`,
+`mean_precision_at_k`, `mean_recall_at_k`) are macro-averaged scalars. The
+explicit-rating metrics `rmse`, `mae`, `mean_rmse`, `mean_mae`,
+`random_holdout`, `cross_validate`, `grid_search` / `random_search`, callbacks
+(`EarlyStoppingCallback`, `LossHistoryCallback`, `CheckpointCallback`,
+`LearningRateCallback`), `save_model` / `load_model`, and the
+`triplets_to_sparse` / `sparse_to_triplets` Tables.jl round-trips are part of
+the same package — see the docs for examples.
 
 ---
 
@@ -153,9 +158,10 @@ TEST_SUITE=fast julia --project=. --threads=8 -e 'using Pkg; Pkg.test()'  # fast
 
 The suite covers unit correctness, randomized property tests, pure-Julia
 fixtures, reference-style contracts, executed docstrings, README examples, and
-Aqua/JET static analysis; GPU tests run when CUDA is available. CI runs the full
-suite on Julia 1, LTS, and pre-release, on Linux, macOS, and Windows, and
-uploads coverage to Codecov.
+Aqua/JET static analysis. The generic GPU layer is tested on a CPU reference
+backend in every run, and the same suite re-runs on CUDA (or AMDGPU) when a
+functional device is available. CI runs the full suite on Julia 1, LTS, and
+pre-release, on Linux, macOS, and Windows, and uploads coverage to Codecov.
 
 ## ⚡ GPU
 
@@ -187,20 +193,6 @@ to each user.
 Issues and PRs are welcome. Run the full suite (`--threads=8`) before opening a
 PR, validate performance changes with `benchmark/run.jl`, and keep training
 kernels SIMD-vectorized but `@fastmath`-free.
-
----
-
-## 🤖 Development with AI assistance
-
-Substantial parts of this package — algorithm implementations, tests, and the
-validation and benchmark harnesses — were written with the assistance of
-LLM-based coding tools. Every generated line has been reviewed by the
-maintainer before inclusion. Each algorithm is an independent Julia
-implementation of the paper cited in its docstring; R (`rsparse`) and Python
-(`implicit`, `scikit-learn`, `scikit-surprise`, `scipy`) are used only as
-numerical references in `validation/`, and no source code is derived from
-them. Tests run in CI with coverage collection, and documentation is built and
-deployed from the same workflow.
 
 ## 📄 License
 

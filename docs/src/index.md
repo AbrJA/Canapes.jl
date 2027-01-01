@@ -31,7 +31,7 @@ references for validation** — no source code is derived from them.
 - **FactorizationMachine** — Factorization Machines (second-order feature interactions)
 
 ### Infrastructure
-- **Ranking Metrics** — MAP@k, NDCG@k, Precision@k, Recall@k
+- **Ranking Metrics** — MAP@k, NDCG@k, Precision@k, Recall@k (per-user vectors and `mean_*` macro-averaged scalars)
 - **Cross-validation** — random holdout, k-fold, grid search, random search
 - **Callbacks** — early stopping, loss history, checkpointing, learning rate schedules
 - **GPU acceleration** — CUDA.jl and AMDGPU.jl backend extensions for ShallowAutoencoder, CachedALS, WeightedMF (portable KernelAbstractions kernels + CPU-testable backend layer)
@@ -76,7 +76,7 @@ ids, sims = similar_items(model, 42; k=5)
 
 ```julia
 using Pkg
-Pkg.add("Canapes")   # once registered; before that: Pkg.add(url="https://github.com/AbrJA/Canapes.jl")
+Pkg.add("Canapes")
 ```
 
 ## API Design
@@ -99,8 +99,9 @@ The type hierarchy uses Julia's dispatch to provide default implementations:
 AbstractSparseModel
 ├── AbstractRecommender
 │   ├── AbstractMatrixFactorization   # WeightedMF, CachedALS, ElementwiseALS, PairwiseRanking, GlobalVectors
-│   │   └── AbstractSoftALS           # SoftImpute, SoftSVD, PureSVD
 │   └── AbstractItemSimilarity        # ShallowAutoencoder, SparseLinearModel, SparseLinearADMM, ItemKNN, GraphRandomWalk
+├── AbstractExplicitModel             # BaselineOnly, SlopeOne, PearsonKNN
+│   └── AbstractSoftALS               # SoftImpute, SoftSVD, PureSVD
 └── AbstractSparseRegression          # FTRL, FactorizationMachine
 ```
 

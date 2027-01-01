@@ -48,13 +48,12 @@ jobs:
         contents: write
     steps:
       - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
+      # Composite action: Pkg.develop + Pkg.instantiate in docs/ + docs/make.jl
+      # (deploydocs reads GITHUB_TOKEN / DOCUMENTER_KEY from the workflow env).
       - uses: julia-actions/julia-docdeploy@v1
-      - name: Install dependencies
-        run: julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
-      - name: Build and deploy documentation
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
-        run: julia --project=docs/ docs/make.jl
     needs: [test] # The docs job will wait until core checks pass.
